@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "HealthTrack",
+    "slug": "health-track",
+    "scheme": "healthtrack",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "android": {
+      "package": "com.healthtrack.app"
+    }
+  }
+}
