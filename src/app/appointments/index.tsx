@@ -1,10 +1,45 @@
-import { useEffect, useMemo, useState } from "react";
+//fuente:chatgpt
+import { useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Search, Plus } from "lucide-react-native";
 import { AppShell } from "@/components/AppShell";
-import { AppointmentCard, EmptyState, PrimaryButton } from "@/components/ui";
+import { AppointmentCard, EmptyState, PrimaryButton, Card } from "@/components/ui";
 import { SPECIALTIES, type AppointmentStatus } from "@/features/appointments/appointment.types";
 import { useAppointmentStore } from "@/features/appointments/appointment.store";
-const filters:[string,AppointmentStatus|"all"][]=[["Todas","all"],["Pendientes","pending"],["Realizadas","completed"],["Canceladas","cancelled"]];
-export default function Appointments(){const router=useRouter();const {appointments,load}=useAppointmentStore();const [query,setQuery]=useState("");const [status,setStatus]=useState<AppointmentStatus|"all">("all");const [specialty,setSpecialty]=useState("Todas");useEffect(()=>{void load()},[load]);const result=useMemo(()=>appointments.filter(a=>(status==="all"||a.status===status)&&(specialty==="Todas"||a.specialty===specialty)&&`${a.doctorName} ${a.specialty}`.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)),[appointments,status,specialty,query]);return <AppShell title="Mis citas" subtitle="Pendientes, realizadas y canceladas" action={<View><PrimaryButton label="Nueva cita" icon={<Plus size={16} color="white"/>} onPress={()=>router.push("/appointments/new")}/></View>}><View className="gap-4"><View className="flex-row items-center gap-2 rounded-xl border border-[#E8EEED] bg-white px-3"><Search size={18} color="#8A9A97"/><TextInput value={query} onChangeText={setQuery} placeholder="Buscar profesional o especialidad" placeholderTextColor="#9AA8A5" className="h-12 flex-1 text-sm text-[#173431]"/></View><View className="flex-row flex-wrap gap-2">{filters.map(([label,value])=><Pressable key={label} onPress={()=>setStatus(value)} className={`rounded-full px-4 py-2 ${status===value?"bg-[#0F766E]":"border border-[#E3EAE8] bg-white"}`}><Text className={`text-xs font-bold ${status===value?"text-white":"text-[#667975]"}`}>{label}</Text></Pressable>)}</View><View className="flex-row flex-wrap gap-2">{["Todas",...SPECIALTIES].map(s=><Pressable key={s} onPress={()=>setSpecialty(s)} className={`rounded-lg px-3 py-2 ${specialty===s?"bg-[#E5F5F2]":"bg-white"}`}><Text className={`text-xs ${specialty===s?"font-bold text-[#0F766E]":"text-[#667975]"}`}>{s}</Text></Pressable>)}</View>{result.length?result.map(item=><AppointmentCard key={item.id} item={item} onPress={()=>router.push({ pathname: "/appointments/[id]", params: { id: item.id } })}/>):<EmptyState title="No encontramos citas" body="Prueba con otra búsqueda o cambia los filtros."/>}</View></AppShell>}
+import { filterAppointments, type Period } from "@/features/appointments/appointment.rules";
+
+const filters: [string, AppointmentStatus | "all" | "overdue"][] = [
+  ["Todas", "all"], ["Pendientes", "pending"], ["Vencidas", "overdue"],
+  ["Realizadas", "completed"], ["Canceladas", "cancelled"],
+];
+const periods: [string, Period][] = [["Todo el período", "all"], ["Este mes", "month"], ["Esta semana", "week"]];
+export default function Appointments() {
+  const router = useRouter();
+  const { appointments, loading, error, load } = useAppointmentStore();
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<AppointmentStatus | "all" | "overdue">("all");
+  const [specialty, setSpecialty] = useState("Todas");
+  const [period, setPeriod] = useState<Period>("all");
+  const [descending, setDescending] = useState(false);
+  const now = Date.now();
+  const result = useMemo(() => filterAppointments(appointments, { query, status, specialty, period, descending }, new Date(now)), [appointments, query, status, specialty, period, descending, now]);
+  const clear = () => { setQuery(""); setStatus("all"); setSpecialty("Todas"); setPeriod("all"); setDescending(false); };
+  const active = !!query || status !== "all" || specialty !== "Todas" || period !== "all" || descending;
+  return <AppShell title="Mis citas" subtitle="Busca, filtra y organiza tus controles" action={<PrimaryButton label="Nueva cita" disabled={loading || !!error} icon={<Plus size={16} color="white" />} onPress={() => router.push("/appointments/new")} />}>
+    <View className="gap-4">
+      <View className="flex-row items-center gap-2 rounded-xl border border-[#E8EEED] bg-white px-3">
+        <Search size={18} color="#8A9A97" />
+        <TextInput accessibilityLabel="Buscar citas" value={query} onChangeText={setQuery} placeholder="Profesional, especialidad, lugar o notas" placeholderTextColor="#9AA8A5" className="h-12 flex-1 text-sm text-[#173431]" />
+      </View>
+      <View className="flex-row flex-wrap gap-2">{filters.map(([label, value]) => <Pressable accessibilityRole="button" accessibilityState={{ selected: status === value }} key={value} onPress={() => setStatus(value)} className={`rounded-full px-4 py-3 ${status === value ? "bg-[#0F766E]" : "border border-[#E3EAE8] bg-white"}`}><Text className={`text-xs font-bold ${status === value ? "text-white" : "text-[#667975]"}`}>{label}</Text></Pressable>)}</View>
+      <View className="flex-row flex-wrap gap-2">{["Todas", ...SPECIALTIES].map(value => <Pressable accessibilityRole="button" accessibilityState={{ selected: specialty === value }} key={value} onPress={() => setSpecialty(value)} className={`rounded-lg px-3 py-3 ${specialty === value ? "bg-[#E5F5F2]" : "bg-white"}`}><Text className="text-xs text-[#29413D]">{value}</Text></Pressable>)}</View>
+      <View className="flex-row flex-wrap gap-2">{periods.map(([label, value]) => <Pressable accessibilityRole="button" accessibilityState={{ selected: period === value }} key={value} onPress={() => setPeriod(value)} className={`rounded-lg px-3 py-3 ${period === value ? "bg-[#E5F5F2]" : "bg-white"}`}><Text className="text-xs text-[#29413D]">{label}</Text></Pressable>)}<PrimaryButton label={descending ? "Más recientes primero" : "Más antiguas primero"} onPress={() => setDescending(!descending)} /></View>
+      {active && <PrimaryButton label="Limpiar filtros" onPress={clear} />}
+      {loading ? <Card><Text>Cargando citas…</Text></Card> : error ? <Card><Text accessibilityRole="alert">{error}</Text><PrimaryButton label="Reintentar" onPress={() => void load()} /></Card> : <>
+        <Text accessibilityLiveRegion="polite" className="text-sm text-[#667975]">{result.length} de {appointments.length} citas</Text>
+        {result.length ? result.map(item => <AppointmentCard key={item.id} item={item} onPress={() => router.push({ pathname: "/appointments/[id]", params: { id: item.id } })} />) : <EmptyState title={appointments.length ? "No encontramos coincidencias" : "Aún no tienes citas"} body={appointments.length ? "Prueba con otra búsqueda o limpia los filtros." : "Registra tu primera cita para organizar tus controles."} action={appointments.length ? <PrimaryButton label="Limpiar filtros" onPress={clear} /> : <PrimaryButton label="Crear cita" onPress={() => router.push("/appointments/new")} />} />}
+      </>}
+    </View>
+  </AppShell>;
+}
