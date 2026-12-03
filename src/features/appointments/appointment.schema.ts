@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import { z } from "zod";
 import { isCalendarDate } from "./appointment.rules";
 import { APPOINTMENT_TYPES, SPECIALTIES } from "./appointment.types";

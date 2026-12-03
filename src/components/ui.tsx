@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { CalendarDays, MapPin, UserRound } from "lucide-react-native";

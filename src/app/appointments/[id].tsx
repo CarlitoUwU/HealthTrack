@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Platform, Text, View } from "react-native";

@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isCalendarDate, parseAppointments, filterAppointments, summarizeAppointments, inPeriod } from "../src/features/appointments/appointment.rules.ts";

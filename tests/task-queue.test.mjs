@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTaskQueue } from "../src/services/storage/task-queue.ts";

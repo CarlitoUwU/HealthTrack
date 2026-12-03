@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import { create } from "zustand";
 import { parseAppointments } from "./appointment.rules";
 import { appointmentStorage } from "@/services/storage/storage";

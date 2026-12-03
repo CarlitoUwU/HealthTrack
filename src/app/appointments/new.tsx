@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";

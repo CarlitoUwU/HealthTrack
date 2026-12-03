@@ -1,4 +1,3 @@
-//fuente:chatgpt
 import type { Appointment, AppointmentStatus } from "./appointment.types";
 
 export function isCalendarDate(value: string): boolean {
