@@ -1,5 +1,7 @@
-const KEY = "healthtrack:appointments:v1";
-export const appointmentStorage = {
-  async read(): Promise<string | null> { return window.localStorage.getItem(KEY); },
-  async write(value: string): Promise<void> { window.localStorage.setItem(KEY, value); },
-};
+//fuente:chatgpt
+import { createStorageAdapter } from "./storage.adapter";
+export const appointmentStorage = createStorageAdapter({
+  async getItem(key) { return window.localStorage.getItem(key); },
+  async setItem(key, value) { window.localStorage.setItem(key, value); },
+  async removeItem(key) { window.localStorage.removeItem(key); },
+});
