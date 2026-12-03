@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 import { useState } from "react";
 import { Alert, Platform, Share, Text, TextInput, View } from "react-native";
 import { AppShell } from "@/components/AppShell";

@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 import "../../global.css";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";

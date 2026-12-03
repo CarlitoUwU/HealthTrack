@@ -1,8 +1,9 @@
-//fuente:chatgpt
+//fuente:
 import { create } from "zustand";
 import { appointmentStorage } from "@/services/storage/storage";
 import { createAppointmentRepository } from "./appointment.repository";
 import { parseAppointments } from "./appointment.rules";
+import { togglePreparation, type PreparationId } from "./appointment.insights";
 import type { Appointment, AppointmentInput, AppointmentStatus } from "./appointment.types";
 import { createDemoAppointments } from "./appointment.utils";
 
@@ -15,6 +16,7 @@ type Store = {
   remove: (id: string) => Promise<void>;
   restore: (raw: string) => Promise<void>;
   addDemo: () => Promise<void>;
+  togglePreparation: (id: string, key: PreparationId) => Promise<void>;
 };
 const repository = createAppointmentRepository(appointmentStorage);
 export const useAppointmentStore = create<Store>((set) => {
@@ -53,6 +55,10 @@ export const useAppointmentStore = create<Store>((set) => {
     }),
     setStatus: (id, status) => mutate(items => items.map(item => item.id === id && item.status === "pending" ? { ...item, status, updatedAt: new Date().toISOString() } : item)),
     remove: id => mutate(items => items.filter(item => item.id !== id)),
+    togglePreparation: (id, key) => mutate(items => {
+      if(!items.some(item=>item.id===id)) throw new Error("Esta cita ya no existe.");
+      return items.map(item=>item.id===id?togglePreparation(item,key):item);
+    }),
     restore: async raw => {
       parseAppointments(raw);
       const appointments = await repository.replace(raw);

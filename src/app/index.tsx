@@ -1,10 +1,11 @@
-//fuente:chatgpt
+//fuente:
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { CalendarClock, CheckCircle2, Clock3, HeartPulse, RotateCcw } from "lucide-react-native";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { QuickActions } from "@/components/QuickActions";
 import { AppShell } from "@/components/AppShell";
 import { AppointmentCard, Card, EmptyState, PrimaryButton } from "@/components/ui";
 import { summarizeAppointments, inPeriod, type Period } from "@/features/appointments/appointment.rules";
@@ -22,6 +23,7 @@ export default function Dashboard() {
   return <AppShell title="Tu salud, en orden" subtitle={format(now,"EEEE, d 'de' MMMM",{locale:es})} action={<PrimaryButton label="Nueva cita" disabled={loading||!!error} onPress={()=>router.push("/appointments/new")}/>}><View className="gap-5">
     {error && <Card><Text accessibilityRole="alert" className="mb-3 text-red-600">{error}</Text><View className="flex-row flex-wrap gap-3"><PrimaryButton label="Reintentar" onPress={()=>void load()}/><PrimaryButton label="Revisar almacenamiento" onPress={()=>router.push("/data")}/></View></Card>}
     <Card className="border-0 bg-[#0F766E]"><View className="flex-row items-start gap-4"><View className="flex-1"><Text className="text-xs font-bold uppercase tracking-[2px] text-[#D2ECE7]">TU PRÓXIMA CITA</Text>{loading?<Text className="mt-4 text-white">Recuperando tu agenda…</Text>:next[0]?<><Text className="mt-3 text-2xl font-bold text-white">{next[0].doctorName}</Text><Text className="mt-1 text-sm text-[#D2ECE7]">{next[0].specialty} · {next[0].appointmentType}</Text><Text className="mt-4 text-base font-semibold text-white">{format(new Date(next[0].date),"d MMM yyyy · HH:mm",{locale:es})}</Text><Text className="mt-1 text-sm text-[#D2ECE7]">{next[0].location}</Text><Pressable accessibilityRole="link" onPress={()=>router.push({pathname:"/appointments/[id]",params:{id:next[0].id}})} className="mt-3 py-3"><Text className="font-bold text-white">Ver detalles →</Text></Pressable></>:<Text className="mt-4 text-lg font-bold text-white">No tienes citas próximas</Text>}</View><HeartPulse size={36} color="white"/></View></Card>
+    <QuickActions/>
     <View className="flex-row flex-wrap gap-2">{([["Todo el período","all"],["Este mes","month"],["Esta semana","week"]] as const).map(([label,value])=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:period===value}} onPress={()=>setPeriod(value)} className={`rounded-xl px-4 py-3 ${period===value?"bg-[#E5F5F2]":"bg-white"}`}><Text className="text-sm text-[#173431]">{label}</Text></Pressable>)}</View>
     <View className="flex-row flex-wrap gap-3">{stats.map(({label,value,Icon,color})=><View key={label} style={{width:width>=1100?"23%":"47%",flexGrow:1}}><Card><View className="flex-row items-center justify-between"><Icon size={22} color={color}/><Text className="text-3xl font-bold text-[#173431]">{loading?"—":value}</Text></View><Text className="mt-3 text-sm text-[#667975]">{label}</Text></Card></View>)}</View>
     <Text className="text-xs text-[#667975]">Las vencidas forman parte de las pendientes. El próximo control considera toda la agenda.</Text>

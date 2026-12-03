@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 import { useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import { Text, Pressable, TextInput, View } from "react-native";

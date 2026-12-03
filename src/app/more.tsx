@@ -1,0 +1,7 @@
+//fuente:
+import { useRouter, type Href } from "expo-router";
+import { ClipboardList, Users, Clock3, Database, ChevronRight } from "lucide-react-native";
+import { Pressable, Text, View } from "react-native";
+import { AppShell } from "@/components/AppShell";
+const entries=[{href:"/follow-up",title:"Centro de seguimiento",body:"Revisa lo vencido, prepara tus próximas citas y decide qué reprogramar.",Icon:ClipboardList},{href:"/providers",title:"Mis profesionales",body:"Encuentra profesionales y centros que ya aparecen en tu agenda.",Icon:Users},{href:"/history",title:"Historial de atenciones",body:"Consulta las citas realizadas y filtra por período o especialidad.",Icon:Clock3},{href:"/data",title:"Datos y respaldo",body:"Comprueba el almacenamiento, exporta y restaura tus citas.",Icon:Database}];
+export default function More(){const router=useRouter();return <AppShell title="Todo tu espacio" subtitle="Herramientas para organizar cada paso"><View className="gap-4">{entries.map(({href,title,body,Icon})=><Pressable accessibilityRole="link" key={href} onPress={()=>router.push(href as Href)} className="flex-row items-center gap-4 rounded-2xl border border-[#E1EAE7] bg-white p-5"><View className="rounded-2xl bg-[#E5F5F2] p-3"><Icon color="#0F766E" size={24}/></View><View className="flex-1"><Text className="text-base font-bold text-[#173431]">{title}</Text><Text className="mt-1 text-sm leading-5 text-[#667975]">{body}</Text></View><ChevronRight size={18} color="#0F766E"/></Pressable>)}</View></AppShell>;}

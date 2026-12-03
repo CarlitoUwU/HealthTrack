@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 import { z } from "zod";
 import { isCalendarDate } from "./appointment.rules.ts";
 import { APPOINTMENT_TYPES, SPECIALTIES } from "./appointment.types.ts";

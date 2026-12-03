@@ -1,9 +1,10 @@
-//fuente:chatgpt
+//fuente:
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert, Platform, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { isCalendarDate } from "@/features/appointments/appointment.rules";
 import { Save } from "lucide-react-native";
 import { AppShell } from "@/components/AppShell";
 import { Card, PrimaryButton } from "@/components/ui";
@@ -20,7 +21,7 @@ function Choice({label,value,options,onChange,error,disabled}:{label:string;valu
 }
 export default function AppointmentForm() {
   const router=useRouter();
-  const {id}=useLocalSearchParams<{id?:string}>();
+  const {id,date:requestedDate,from}=useLocalSearchParams<{id?:string;date?:string;from?:string}>();
   const {width}=useWindowDimensions();
   const {appointments,loading,error,load,create,update}=useAppointmentStore();
   const existing=appointments.find(a=>a.id===id);
@@ -32,6 +33,7 @@ export default function AppointmentForm() {
   const schema=useMemo(()=>createAppointmentSchema(existing?.date),[existing?.date]);
   const {control,handleSubmit,reset,formState:{errors,isDirty}}=useForm<AppointmentFormValues>({resolver:zodResolver(schema),defaultValues:{doctorName:"",specialty:"Medicina general",appointmentType:"Consulta",date:"",time:"09:00",location:"",notes:""}});
   useEffect(()=>{if(existing && initialized.current!==existing.id){initialized.current=existing.id;const d=new Date(existing.date);reset({doctorName:existing.doctorName,specialty:existing.specialty as AppointmentFormValues["specialty"],appointmentType:existing.appointmentType as AppointmentFormValues["appointmentType"],location:existing.location,notes:existing.notes??"",date:localDate(d),time:`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`});}},[existing,reset]);
+  useEffect(()=>{if(id||initialized.current||loading)return;const source=appointments.find(item=>item.id===from);if(source||requestedDate){initialized.current="new-prefilled";reset({doctorName:source?.doctorName??"",specialty:(source?.specialty??"Medicina general") as AppointmentFormValues["specialty"],appointmentType:(source?.appointmentType??"Consulta") as AppointmentFormValues["appointmentType"],location:source?.location??"",notes:"",date:requestedDate&&isCalendarDate(requestedDate)?requestedDate:"",time:"09:00"});}},[id,from,requestedDate,appointments,loading,reset]);
   const submit=handleSubmit(async values=>{
     if(locked.current) return;
     locked.current=true;setSaving(true);setSaveError(null);

@@ -1,0 +1,23 @@
+//fuente:
+import { useState } from "react";
+import { useRouter } from "expo-router";
+import { Text, View, Pressable, useWindowDimensions } from "react-native";
+import { AlertCircle, CalendarCheck, CalendarClock, ArrowUpRight } from "lucide-react-native";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { AppShell } from "@/components/AppShell";
+import { Card, EmptyState, PrimaryButton } from "@/components/ui";
+import { DataBoundary } from "@/components/DataBoundary";
+import { followUpGroups, PREPARATION_ITEMS } from "@/features/appointments/appointment.insights";
+import { useAppointmentStore } from "@/features/appointments/appointment.store";
+import { useClock } from "@/hooks/useClock";
+const tabs=[{key:"overdue",label:"Por resolver",Icon:AlertCircle,color:"#A76508",body:"Revisa si estas citas se realizaron o necesitan una nueva fecha."},{key:"today",label:"Hoy",Icon:CalendarCheck,color:"#0F766E",body:"Prepara tus documentos y revisa el traslado antes de salir."},{key:"week",label:"Próximos 7 días",Icon:CalendarClock,color:"#3869A5",body:"Incluye las citas de hoy que todavía no comienzan."}] as const;
+export default function FollowUp(){
+  const router=useRouter();const now=useClock();const {width}=useWindowDimensions();const {appointments}=useAppointmentStore();const groups=followUpGroups(appointments,now);const [tab,setTab]=useState<"overdue"|"today"|"week">("overdue");const current=tabs.find(item=>item.key===tab)!;const items=groups[tab];
+  return <AppShell title="Centro de seguimiento" subtitle="Prioriza lo pendiente y llega con todo preparado" action={<PrimaryButton label="Abrir agenda" onPress={()=>router.push("/agenda")}/>}><DataBoundary><View className="gap-5">
+    <View className="flex-row flex-wrap gap-3">{tabs.map(({key,label,Icon,color})=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected:key===tab}} onPress={()=>setTab(key)} style={{minWidth:width<500?"100%":"30%",flexGrow:1,borderWidth:1,borderColor:tab===key?color:"#E1EAE7",backgroundColor:tab===key?"#EFF7F4":"white",borderRadius:18,padding:20}}><View className="flex-row items-center justify-between"><Icon size={24} color={color}/><Text className="text-3xl font-bold text-[#173431]">{groups[key].length}</Text></View><Text className="mt-3 text-base font-bold text-[#173431]">{label}</Text></Pressable>)}</View>
+    <View><Text className="text-lg font-bold text-[#173431]">{current.label}</Text><Text className="mt-1 text-sm leading-5 text-[#667975]">{current.body}</Text></View>
+    {items.length?items.map(item=>{const ready=PREPARATION_ITEMS.filter(option=>item.preparation?.[option.id]).length;return <Card key={item.id}><View className="flex-row items-start gap-4"><View style={{width:56,borderRadius:14,padding:10,alignItems:"center",backgroundColor:tab==="overdue"?"#FFF3DE":"#E5F5F2"}}><Text className="text-xl font-bold text-[#173431]">{new Date(item.date).getDate()}</Text><Text className="text-xs uppercase text-[#667975]">{format(new Date(item.date),"MMM",{locale:es})}</Text></View><View className="flex-1"><Text className="text-lg font-bold text-[#173431]">{item.doctorName}</Text><Text className="mt-1 text-sm text-[#667975]">{item.specialty} · {item.appointmentType}</Text><Text className="mt-2 text-sm font-bold text-[#173431]">{format(new Date(item.date),"dd/MM/yyyy · HH:mm")}</Text><Text className="mt-1 text-sm text-[#667975]">{item.location}</Text></View></View>{tab!=="overdue"&&<View className="mt-4 rounded-xl bg-[#F4F8F6] p-3"><Text className="text-sm text-[#507570]">Preparación: {ready}/{PREPARATION_ITEMS.length} pasos listos</Text><View className="mt-2 h-1.5 rounded-full bg-[#DCEAE5]"><View style={{height:6,borderRadius:8,width:`${ready/PREPARATION_ITEMS.length*100}%`,backgroundColor:"#0F766E"}}/></View></View>}<View className="mt-4 flex-row flex-wrap gap-3"><PrimaryButton label={tab==="overdue"?"Revisar y actualizar":"Preparar mi cita"} icon={<ArrowUpRight size={16} color="white"/>} onPress={()=>router.push({pathname:"/appointments/[id]",params:{id:item.id}})}/><PrimaryButton label="Reprogramar" onPress={()=>router.push({pathname:"/appointments/edit/[id]",params:{id:item.id}})}/></View></Card>;}):<EmptyState title={tab==="overdue"?"Todo al día":"No hay citas en este grupo"} body={tab==="overdue"?"No tienes citas pendientes con una fecha vencida.":"Consulta tu calendario o registra tu siguiente control."} action={<PrimaryButton label="Ver agenda" onPress={()=>router.push("/agenda")}/>}/>}
+    <Text className="text-xs leading-5 text-[#667975]">El seguimiento se actualiza mientras usas la aplicación. Marca una cita como realizada después de confirmar que asististe.</Text>
+  </View></DataBoundary></AppShell>;
+}

@@ -1,3 +1,4 @@
+//fuente:
 import type { Appointment, AppointmentStatus } from "./appointment.types";
 
 export function isCalendarDate(value: string): boolean {
@@ -21,6 +22,10 @@ export function parseAppointments(raw: string): Appointment[] {
     }
     if (!["pending", "completed", "cancelled"].includes(item.status)) throw new Error("Estado inválido.");
     if (item.notes !== undefined && typeof item.notes !== "string") throw new Error("Notas inválidas.");
+    if (item.preparation !== undefined && (
+      !item.preparation || typeof item.preparation !== "object" || Array.isArray(item.preparation) ||
+      Object.entries(item.preparation).some(([key,value])=>!["documents","records","questions","route"].includes(key)||typeof value!=="boolean")
+    )) throw new Error("Preparación inválida.");
     if (ids.has(item.id)) throw new Error("Identificador duplicado.");
     ids.add(item.id);
   }

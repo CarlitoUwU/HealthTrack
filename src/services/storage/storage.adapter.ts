@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 export const STORAGE_KEY = "healthtrack:appointments:v1";
 export function createStorageAdapter(driver: {
   getItem(key: string): Promise<string | null>;

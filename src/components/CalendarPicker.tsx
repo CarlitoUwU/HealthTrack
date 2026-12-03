@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { format } from "date-fns";

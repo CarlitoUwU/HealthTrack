@@ -1,49 +1,30 @@
+//fuente:
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { Alert, Platform, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Linking, Platform, Pressable, Share, Text, View } from "react-native";
+import { Check, ClipboardCheck, MapPin, Share2 } from "lucide-react-native";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { AppShell } from "@/components/AppShell";
 import { Card, PrimaryButton, StatusBadge } from "@/components/ui";
 import { useAppointmentStore } from "@/features/appointments/appointment.store";
-function ask(title: string, message: string) {
-  return Platform.OS === "web" ? Promise.resolve(window.confirm(`${title}\n\n${message}`)) : new Promise<boolean>(resolve => Alert.alert(title, message, [
-    { text: "Volver", style: "cancel", onPress: () => resolve(false) },
-    { text: "Confirmar", style: "destructive", onPress: () => resolve(true) },
-  ], { cancelable: true, onDismiss: () => resolve(false) }));
-}
-export default function Detail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
-  const { appointments, loading, error, load, setStatus, remove } = useAppointmentStore();
-  const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const item = appointments.find(a => a.id === id);
-  if (loading) return <AppShell title="Detalle de cita"><Card><Text>Cargando cita…</Text></Card></AppShell>;
-  if (!item) return <AppShell title="Detalle de cita"><Card><Text>{error || "No encontramos esta cita."}</Text>{error && <PrimaryButton label="Reintentar" onPress={() => void load()} />}<PrimaryButton label="Volver a las citas" onPress={() => router.replace("/appointments")} /></Card></AppShell>;
-  const act = async (action: "completed" | "cancelled" | "delete") => {
-    if (busy) return;
-    setBusy(true);
-    setActionError(null);
-    try {
-      const title = action === "delete" ? "Eliminar cita" : action === "completed" ? "Marcar realizada" : "Cancelar cita";
-      if (!await ask(title, action === "delete" ? "Esta acción no se puede deshacer. ¿Eliminar la cita?" : "¿Confirmas este cambio de estado?")) return;
-      if (action === "delete") { await remove(item.id); router.replace("/appointments"); }
-      else await setStatus(item.id, action);
-    } catch { setActionError("No se pudo guardar el cambio. Vuelve a intentarlo."); }
-    finally { setBusy(false); }
-  };
-  return <AppShell title="Detalle de cita" subtitle="Información de tu atención"><Card>
-    <View className="flex-row items-start justify-between"><View className="flex-1 pr-3"><Text className="text-xl font-bold text-[#173431]">{item.doctorName}</Text><Text className="mt-1 text-sm text-[#71817E]">{item.specialty} · {item.appointmentType}</Text></View><StatusBadge status={item.status} /></View>
-    <View className="my-5 h-px bg-[#E8EEED]" />
-    <Text className="mb-2 text-sm font-bold text-[#29413D]">Fecha y hora</Text><Text className="mb-4 text-sm text-[#667975]">{format(new Date(item.date), "EEEE d 'de' MMMM yyyy, HH:mm", { locale: es })}</Text>
-    <Text className="mb-2 text-sm font-bold text-[#29413D]">Ubicación</Text><Text selectable className="mb-4 text-sm text-[#667975]">{item.location}</Text>
-    <Text className="mb-2 text-sm font-bold text-[#29413D]">Notas</Text><Text selectable className="text-sm text-[#667975]">{item.notes || "Sin notas adicionales."}</Text>
-    {actionError && <Text accessibilityRole="alert" className="mt-4 text-sm text-red-600">{actionError}</Text>}
-    <View className="mt-6 flex-row flex-wrap gap-3">
-      <PrimaryButton disabled={busy} label={item.status === "pending" ? "Editar o reprogramar" : "Editar cita"} onPress={() => router.push({ pathname: "/appointments/edit/[id]", params: { id: item.id } })} />
-      {item.status === "pending" && <><PrimaryButton disabled={busy} label="Marcar realizada" onPress={() => void act("completed")} /><PrimaryButton disabled={busy} label="Cancelar cita" onPress={() => void act("cancelled")} /></>}
-      <PrimaryButton disabled={busy} label="Eliminar cita" onPress={() => void act("delete")} />
-    </View>
-  </Card></AppShell>;
+import { PREPARATION_ITEMS, shareText, type PreparationId } from "@/features/appointments/appointment.insights";
+function ask(title:string,message:string){return Platform.OS==="web"?Promise.resolve(window.confirm(`${title}\n\n${message}`)):new Promise<boolean>(resolve=>Alert.alert(title,message,[{text:"Volver",style:"cancel",onPress:()=>resolve(false)},{text:"Confirmar",style:"destructive",onPress:()=>resolve(true)}],{cancelable:true,onDismiss:()=>resolve(false)}));}
+export default function Detail(){
+  const {id}=useLocalSearchParams<{id:string}>();const router=useRouter();const {appointments,loading,error,load,setStatus,remove,togglePreparation}=useAppointmentStore();const [busy,setBusy]=useState(false);const lock=useRef(false);const [message,setMessage]=useState<string|null>(null);const [failed,setFailed]=useState(false);const [preview,setPreview]=useState(false);const item=appointments.find(a=>a.id===id);
+  if(loading)return <AppShell title="Detalle de cita"><Card><Text>Cargando cita…</Text></Card></AppShell>;
+  if(!item)return <AppShell title="Cita no encontrada"><Card><Text>{error||"La cita ya no está disponible."}</Text>{error&&<PrimaryButton label="Reintentar" onPress={()=>void load()}/>}<PrimaryButton label="Volver a las citas" onPress={()=>router.replace("/appointments")}/></Card></AppShell>;
+  const run=async(task:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setMessage(null);setFailed(false);try{await task();}catch(cause){setFailed(true);setMessage(cause instanceof Error?cause.message:"No se pudo completar la operación.");}finally{lock.current=false;setBusy(false);}};
+  const act=(action:"completed"|"cancelled"|"delete")=>run(async()=>{const title=action==="delete"?"Eliminar cita":action==="completed"?"Marcar como realizada":"Cancelar cita";if(!await ask(title,action==="delete"?"Se eliminará la cita y su preparación. Esta acción no se puede deshacer.":"¿Confirmas este cambio de estado?"))return;if(action==="delete"){await remove(item.id);router.replace("/appointments");}else{await setStatus(item.id,action);setMessage("Estado actualizado y guardado.");}});
+  const prepare=(key:PreparationId)=>run(async()=>{await togglePreparation(item.id,key);});
+  const share=()=>run(async()=>{const text=shareText(item);if(Platform.OS!=="web"){await Share.share({title:"Mi cita · HealthTrack",message:text});}else{setPreview(true);if(navigator.clipboard){try{await navigator.clipboard.writeText(text);setMessage("Resumen copiado al portapapeles.");}catch{setMessage("Selecciona y copia el resumen que aparece debajo.");}}else setMessage("Selecciona y copia el resumen que aparece debajo.");}});
+  const ready=PREPARATION_ITEMS.filter(option=>item.preparation?.[option.id]).length;
+  return <AppShell title="El plan de tu cita" subtitle="Información, preparación y acciones en un solo lugar"><View className="gap-5">
+    <Card className="border-0 bg-[#0F766E]"><View className="flex-row items-start justify-between gap-3"><View className="flex-1"><Text className="text-xs font-bold uppercase tracking-[2px] text-[#C7E8E1]">{item.appointmentType}</Text><Text className="mt-3 text-2xl font-bold text-white">{item.doctorName}</Text><Text className="mt-2 text-base text-[#D2ECE7]">{item.specialty}</Text></View><StatusBadge status={item.status}/></View><Text className="mt-5 text-base font-bold text-white">{format(new Date(item.date),"EEEE d 'de' MMMM yyyy, HH:mm",{locale:es})}</Text><View className="mt-3 flex-row items-start gap-2"><MapPin size={18} color="#D2ECE7"/><Text selectable className="flex-1 text-sm text-[#D2ECE7]">{item.location}</Text></View></Card>
+    {message&&<Card><Text accessibilityRole={failed?"alert":undefined} accessibilityLiveRegion="polite" style={{color:failed?"#B42318":"#0F766E"}}>{message}</Text></Card>}
+    <Card><View className="flex-row items-center gap-3"><ClipboardCheck color="#0F766E" size={24}/><View className="flex-1"><Text className="text-lg font-bold text-[#173431]">Antes de salir</Text><Text className="mt-1 text-sm text-[#667975]">{ready}/{PREPARATION_ITEMS.length} pasos preparados · Se guarda en tu dispositivo</Text></View></View><View className="my-4 h-2 rounded-full bg-[#E2ECE8]"><View style={{height:8,borderRadius:8,width:`${ready/PREPARATION_ITEMS.length*100}%`,backgroundColor:"#0F766E"}}/></View>{PREPARATION_ITEMS.map(option=>{const checked=!!item.preparation?.[option.id];return <Pressable key={option.id} disabled={busy||item.status!=="pending"} accessibilityRole="checkbox" accessibilityState={{checked,disabled:busy||item.status!=="pending"}} onPress={()=>void prepare(option.id)} className="mb-2 flex-row items-center gap-3 rounded-xl bg-[#F5F9F7] p-4"><View style={{width:24,height:24,borderRadius:7,borderWidth:1,borderColor:checked?"#0F766E":"#A9C0B8",backgroundColor:checked?"#0F766E":"white",alignItems:"center",justifyContent:"center"}}>{checked&&<Check size={16} color="white"/>}</View><Text style={{textDecorationLine:checked?"line-through":"none",color:checked?"#667975":"#173431"}} className="flex-1 text-sm">{option.label}</Text></Pressable>;})}{item.status!=="pending"&&<Text className="mt-2 text-xs text-[#667975]">La preparación queda como referencia al cerrar o cancelar la cita.</Text>}</Card>
+    <Card><Text className="text-lg font-bold text-[#173431]">Tus notas</Text><Text selectable className="mt-3 text-sm leading-6 text-[#667975]">{item.notes||"Sin notas adicionales. Puedes añadir tus preguntas desde Editar cita."}</Text></Card>
+    <Card><Text className="mb-4 text-lg font-bold text-[#173431]">Acciones de la cita</Text><View className="flex-row flex-wrap gap-3"><PrimaryButton disabled={busy} label={item.status==="pending"?"Editar o reprogramar":"Editar cita"} onPress={()=>router.push({pathname:"/appointments/edit/[id]",params:{id:item.id}})}/>{item.status==="pending"&&<><PrimaryButton disabled={busy} label="Marcar realizada" onPress={()=>void act("completed")}/><PrimaryButton variant="secondary" disabled={busy} label="Cancelar cita" onPress={()=>void act("cancelled")}/></>}<PrimaryButton variant="secondary" disabled={busy} label="Agendar otra visita" onPress={()=>router.push({pathname:"/appointments/new",params:{from:item.id}})}/><PrimaryButton variant="secondary" disabled={busy} label="Compartir resumen" icon={<Share2 size={16} color="#0F766E"/>} onPress={()=>void share()}/><PrimaryButton variant="secondary" disabled={busy} label="Abrir ubicación en mapa" onPress={()=>void run(async()=>{await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`);})}/></View>{preview&&<View className="mt-4 rounded-xl bg-[#F4F8F6] p-4"><Text selectable className="text-sm leading-6 text-[#29413D]">{shareText(item)}</Text></View>}</Card>
+    <Card><Text className="text-sm font-bold text-[#173431]">Registro de la cita</Text><Text className="mt-2 text-xs text-[#667975]">Creada: {format(new Date(item.createdAt),"dd/MM/yyyy HH:mm")}</Text><Text className="mt-2 text-xs text-[#667975]">Último cambio: {format(new Date(item.updatedAt),"dd/MM/yyyy HH:mm")}</Text><View className="mt-4 self-start"><PrimaryButton variant="danger" disabled={busy} label="Eliminar cita" onPress={()=>void act("delete")}/></View></Card>
+  </View></AppShell>;
 }

@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 import { parseAppointments } from "./appointment.rules.ts";
 import { createTaskQueue } from "../../services/storage/task-queue.ts";
 import type { Appointment } from "./appointment.types";

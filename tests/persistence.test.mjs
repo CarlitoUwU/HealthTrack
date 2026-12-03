@@ -1,4 +1,4 @@
-//fuente:chatgpt
+//fuente:
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAppointmentRepository } from "../src/features/appointments/appointment.repository.ts";
